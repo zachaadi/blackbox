@@ -1,6 +1,10 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { StatCard } from "./StatCard";
-import { ALL_PASSENGERS, type Breakdown, type Passenger, type Stats } from "../lib/types";
+import { filterFlights } from "../lib/filterFlights";
+import { flightMiles } from "../lib/flightMiles";
+import { formatDuration } from "../lib/flightTime";
+import { sortFlightsByDateDesc } from "../lib/sortFlights";
+import { ALL_PASSENGERS, type Breakdown, type Flight, type Passenger, type Stats } from "../lib/types";
 
 interface PassengerOption {
   id: string;
@@ -9,9 +13,16 @@ interface PassengerOption {
 
 interface StatsDashboardProps {
   stats: Stats;
+  /** All parsed flights (used to build the individual flight log). */
+  flights: Flight[];
   passengers: Passenger[];
   selectedPassengerId: string;
   onSelectPassenger: (id: string) => void;
+  /** Years available in the imported data, ascending. */
+  years: number[];
+  /** Selected year, or `null` for all years. */
+  selectedYear: number | null;
+  onSelectYear: (year: number | null) => void;
   /** Records skipped during parsing (missing essential fields). */
   skipped?: number;
 }
@@ -21,9 +32,13 @@ const formatMiles = (miles: number): string => miles.toLocaleString("en-US");
 /** Passenger selector + headline cards + breakdown lists. */
 export function StatsDashboard({
   stats,
+  flights,
   passengers,
   selectedPassengerId,
   onSelectPassenger,
+  years,
+  selectedYear,
+  onSelectYear,
   skipped = 0,
 }: StatsDashboardProps) {
   const options: PassengerOption[] = [
@@ -31,30 +46,67 @@ export function StatsDashboard({
     ...passengers.map((p) => ({ id: p.id, name: p.name })),
   ];
 
+  const selectedPassengerName =
+    selectedPassengerId === ALL_PASSENGERS
+      ? null
+      : (passengers.find((p) => p.id === selectedPassengerId)?.name ?? null);
+
+  const flightLog =
+    selectedPassengerId === ALL_PASSENGERS
+      ? []
+      : sortFlightsByDateDesc(filterFlights(flights, selectedPassengerId, selectedYear));
+
   return (
     <View style={styles.container}>
       {options.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.selector}>
-          {options.map((opt) => {
-            const active = opt.id === selectedPassengerId;
-            return (
-              <Pressable
-                key={opt.id}
-                onPress={() => onSelectPassenger(opt.id)}
-                style={[styles.chip, active && styles.chipActive]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt.name}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <View style={styles.selectorGroup}>
+          <Text style={styles.selectorLabel}>Passenger</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.selector}>
+            {options.map((opt) => {
+              const active = opt.id === selectedPassengerId;
+              return (
+                <Pressable
+                  key={opt.id}
+                  onPress={() => onSelectPassenger(opt.id)}
+                  style={[styles.chip, active && styles.chipActive]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{opt.name}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {years.length > 1 ? (
+        <View style={styles.selectorGroup}>
+          <Text style={styles.selectorLabel}>Year</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.selector}>
+            {[null, ...years].map((yr) => {
+              const active = yr === selectedYear;
+              const label = yr === null ? "All years" : String(yr);
+              return (
+                <Pressable
+                  key={label}
+                  onPress={() => onSelectYear(yr)}
+                  style={[styles.chip, active && styles.chipActive]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
       ) : null}
 
       <View style={styles.cards}>
         <StatCard label="Total flights" value={String(stats.totalFlights)} />
         <StatCard label="Total miles" value={formatMiles(stats.totalMiles)} />
+        <StatCard label="Time in air" value={formatDuration(stats.totalAirTimeMinutes)} hint="Estimated" />
         <StatCard label="States / regions" value={String(stats.statesVisited.length)} />
         <StatCard label="Countries" value={String(stats.countriesVisited.length)} />
       </View>
@@ -69,21 +121,55 @@ export function StatsDashboard({
       ) : null}
 
       <BreakdownSection title="Flights by cabin" items={stats.flightsByCabin} />
-      <BreakdownSection title="Flights by year" items={stats.flightsByYear} />
+      {selectedYear === null ? <BreakdownSection title="Flights by year" items={stats.flightsByYear} /> : null}
 
       <ListSection title="States / regions visited" items={stats.statesVisited} />
       <ListSection title="Countries visited" items={stats.countriesVisited} />
 
+      {selectedPassengerName ? (
+        <Section title={`${selectedPassengerName} — flight log`}>
+          {flightLog.length === 0 ? (
+            <Text style={styles.bodyText}>No flights for this selection.</Text>
+          ) : (
+            flightLog.map((flight, index) => {
+              const miles = Math.round(flightMiles(flight));
+              return (
+                <View key={`${flight.flightDate}-${flight.origin}-${flight.destination}-${index}`} style={styles.flightRow}>
+                  <Text style={styles.flightDate}>{flight.flightDate}</Text>
+                  <Text style={styles.flightRoute}>
+                    {flight.origin} → {flight.destination}
+                  </Text>
+                  <Text style={styles.flightMeta}>
+                    {flight.cabin}
+                    {miles > 0 ? ` · ${formatMiles(miles)} mi` : ""}
+                  </Text>
+                </View>
+              );
+            })
+          )}
+        </Section>
+      ) : null}
+
       {stats.perPassenger.length > 1 ? (
         <Section title="Per-passenger summary">
-          {stats.perPassenger.map((row) => (
-            <View key={row.passenger.id} style={styles.row}>
-              <Text style={styles.rowLabel}>{row.passenger.name}</Text>
-              <Text style={styles.rowValue}>
-                {row.flights} flights · {formatMiles(row.miles)} mi
-              </Text>
-            </View>
-          ))}
+          <Text style={styles.sectionHint}>Tap a passenger to see their individual flights.</Text>
+          {stats.perPassenger.map((row) => {
+            const active = row.passenger.id === selectedPassengerId;
+            return (
+              <Pressable
+                key={row.passenger.id}
+                onPress={() => onSelectPassenger(active ? ALL_PASSENGERS : row.passenger.id)}
+                style={[styles.row, styles.rowPressable, active && styles.rowActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={styles.rowLabel}>{row.passenger.name}</Text>
+                <Text style={styles.rowValue}>
+                  {row.flights} flights · {formatMiles(row.miles)} mi · {formatDuration(row.airTimeMinutes)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </Section>
       ) : null}
 
@@ -142,6 +228,16 @@ const styles = StyleSheet.create({
   container: {
     gap: 16,
   },
+  selectorGroup: {
+    gap: 6,
+  },
+  selectorLabel: {
+    color: "#7284aa",
+    fontSize: 12,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
   selector: {
     gap: 8,
     paddingVertical: 4,
@@ -186,6 +282,10 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
+  sectionHint: {
+    color: "#7284aa",
+    fontSize: 12,
+  },
   bodyText: {
     color: "#e6ecff",
     fontSize: 15,
@@ -195,6 +295,38 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     paddingVertical: 4,
+  },
+  rowPressable: {
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    alignItems: "center",
+  },
+  rowActive: {
+    backgroundColor: "#15203a",
+  },
+  flightRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    borderTopColor: "#1b2740",
+  },
+  flightDate: {
+    color: "#8ea0c4",
+    fontSize: 13,
+    width: 88,
+  },
+  flightRoute: {
+    color: "#e6ecff",
+    fontSize: 15,
+    fontWeight: "600",
+    flexGrow: 1,
+  },
+  flightMeta: {
+    color: "#8ea0c4",
+    fontSize: 13,
+    textAlign: "right",
   },
   rowLabel: {
     color: "#c8d3ee",

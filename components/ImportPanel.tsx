@@ -10,6 +10,20 @@ interface ImportPanelProps {
   busy?: boolean;
 }
 
+/** A minimal, valid sample import users can copy to format their own data. */
+const EXAMPLE_JSON = `[
+  {
+    "firstName": "ALEX",
+    "lastName": "SMITH",
+    "employeeNumber": "123456",
+    "relationshipCode": "EE",
+    "origin": "DFW",
+    "destination": "LAX",
+    "flightDate": "03/14/2025",
+    "cabin": "COACH"
+  }
+]`;
+
 /**
  * Import controls. On web: drag-and-drop a `.json` file or paste text.
  * On iOS/Android: pick a file via the document picker or paste text.
@@ -27,6 +41,8 @@ export function ImportPanel({ onImport, error, busy }: ImportPanelProps) {
   return (
     <View style={styles.panel}>
       {Platform.OS === "web" ? <WebDropZone onImport={onImport} /> : <NativeFilePicker onImport={onImport} />}
+
+      <ExampleFormat />
 
       <Text style={styles.orLabel}>or paste JSON</Text>
 
@@ -54,6 +70,52 @@ export function ImportPanel({ onImport, error, busy }: ImportPanelProps) {
 
       {busy ? <ActivityIndicator color="#7aa2ff" style={styles.spinner} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/** Collapsible sample showing the expected JSON shape, with a web copy button. */
+function ExampleFormat() {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const copy = useCallback(() => {
+    if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(EXAMPLE_JSON).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      });
+    }
+  }, []);
+
+  return (
+    <View style={styles.example}>
+      <View style={styles.exampleHeader}>
+        <Pressable
+          onPress={() => setOpen((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          style={styles.exampleToggle}
+        >
+          <Text style={styles.exampleToggleText}>{open ? "▾" : "▸"} See example format</Text>
+        </Pressable>
+        {Platform.OS === "web" ? (
+          <Pressable onPress={copy} accessibilityRole="button" style={styles.copyButton}>
+            <Text style={styles.copyButtonText}>{copied ? "Copied" : "Copy"}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {open ? (
+        <>
+          <View style={styles.exampleCode}>
+            <Text style={styles.exampleCodeText} selectable accessibilityLabel="Example flight JSON">
+              {EXAMPLE_JSON}
+            </Text>
+          </View>
+          <Text style={styles.exampleHint}>Tip: paste one array per year, side by side.</Text>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -200,6 +262,52 @@ const styles = StyleSheet.create({
     color: "#7284aa",
     fontSize: 13,
     textAlign: "center",
+  },
+  example: {
+    gap: 8,
+  },
+  exampleHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  exampleToggle: {
+    paddingVertical: 4,
+  },
+  exampleToggleText: {
+    color: "#9fb0d4",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  copyButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#2b3a5c",
+    backgroundColor: "#141a2b",
+  },
+  copyButtonText: {
+    color: "#9fb0d4",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  exampleCode: {
+    borderWidth: 1,
+    borderColor: "#22304d",
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: "#0b1220",
+  },
+  exampleCodeText: {
+    color: "#c8d3ee",
+    fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }),
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  exampleHint: {
+    color: "#7284aa",
+    fontSize: 12,
   },
   textarea: {
     minHeight: 120,

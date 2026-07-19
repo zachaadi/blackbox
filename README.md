@@ -1,7 +1,8 @@
-# Blackbox — Flight Stats
+# Nonrev Blackbox — Flight Stats
 
-Cross-platform (iOS · Android · web) app that imports your flight data as JSON and
-computes travel statistics. Data is imported per session only — nothing is persisted.
+Cross-platform (iOS · Android · web) app for airline employees that imports your
+nonrev flight data as JSON and computes travel statistics. Data is imported per
+session only — nothing is persisted.
 
 ## Quick start
 
@@ -23,20 +24,32 @@ npm run typecheck
 
 ## Stats
 
-- Total flights, total great-circle miles (statute)
+- Total flights, total great-circle miles (statute), estimated time in air
 - States/regions and countries visited (with lists)
-- Flights by cabin, flights by year, longest single flight
-- Per-passenger summary + passenger filtering
+- Flights by cabin, flights by year (with per-year filtering), longest single flight
+- Per-passenger summary (flights, miles, time in air) + passenger filtering
+
+## Airport data
+
+`data/airports.json` is generated from the [OurAirports](https://ourairports.com/data/)
+open dataset (public domain), covering ~9,000 airports with IATA codes. Regenerate it with:
+
+```bash
+node scripts/generate-airports.mjs
+```
+
+This is a one-time/offline build step — the app itself never calls a network API at runtime.
 
 ## Structure
 
-| Path                                     | Purpose                                       |
-| ---------------------------------------- | --------------------------------------------- |
-| `lib/parseFlights.ts`                    | Validate & normalize raw JSON into `Flight[]` |
-| `lib/airports.ts` + `data/airports.json` | Offline IATA airport lookup                   |
-| `lib/distance.ts`                        | Haversine great-circle miles                  |
-| `lib/passengers.ts`                      | Passenger identity + grouping                 |
-| `lib/computeStats.ts`                    | Core pure stats logic (fully unit-tested)     |
+| Path                                     | Purpose                                        |
+| ----------------------------------------- | ---------------------------------------------- |
+| `lib/parseFlights.ts`                    | Validate & normalize raw JSON into `Flight[]`  |
+| `lib/airports.ts` + `data/airports.json` | Offline IATA airport lookup                    |
+| `lib/distance.ts`                        | Haversine great-circle miles                   |
+| `lib/flightTime.ts`                      | Estimated time-in-air from distance            |
+| `lib/passengers.ts`                      | Passenger identity + grouping                  |
+| `lib/computeStats.ts`                    | Core pure stats logic (fully unit-tested)      |
 | `components/`                            | `ImportPanel`, `StatCard`, `StatsDashboard`   |
 | `app/index.tsx`                          | Screen wiring import → stats                  |
 

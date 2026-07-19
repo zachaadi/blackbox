@@ -67,12 +67,16 @@ export interface PassengerSummary {
   passenger: Passenger;
   flights: number;
   miles: number;
+  /** Estimated time in air, in minutes. */
+  airTimeMinutes: number;
 }
 
 /** Fully computed statistics for a selected passenger scope. */
 export interface Stats {
   totalFlights: number;
   totalMiles: number;
+  /** Estimated total time in air for the scoped flights, in minutes. */
+  totalAirTimeMinutes: number;
   statesVisited: string[];
   countriesVisited: string[];
   flightsByCabin: Breakdown[];

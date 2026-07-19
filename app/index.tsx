@@ -13,6 +13,7 @@ export default function HomeScreen() {
   const [skipped, setSkipped] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [selectedPassenger, setSelectedPassenger] = useState(ALL_PASSENGERS);
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
 
   const handleImport = useCallback((jsonText: string) => {
     try {
@@ -20,6 +21,7 @@ export default function HomeScreen() {
       setFlights(result.flights);
       setSkipped(result.skipped);
       setSelectedPassenger(ALL_PASSENGERS);
+      setSelectedYear(null);
       setError(result.flights.length === 0 ? "No flights found in the imported data." : null);
     } catch (err) {
       setFlights(null);
@@ -33,9 +35,22 @@ export default function HomeScreen() {
     [flights],
   );
 
+  const years = useMemo(() => {
+    if (!flights) {
+      return [];
+    }
+    const set = new Set<number>();
+    for (const f of flights) {
+      if (f.year !== null) {
+        set.add(f.year);
+      }
+    }
+    return Array.from(set).sort((a, b) => a - b);
+  }, [flights]);
+
   const stats = useMemo(
-    () => (flights ? computeStats(flights, selectedPassenger) : null),
-    [flights, selectedPassenger],
+    () => (flights ? computeStats(flights, selectedPassenger, selectedYear) : null),
+    [flights, selectedPassenger, selectedYear],
   );
 
   const hasFlights = !!flights && flights.length > 0;
@@ -44,7 +59,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safe} edges={["bottom"]}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.tagline}>
-          Import your flight data to see your travel stats. Nothing is stored — data lives only in this session.
+          Import your nonrev flight data to see your travel stats. Nothing is stored — data lives only in this session.
         </Text>
 
         <ImportPanel onImport={handleImport} error={error} />
@@ -52,9 +67,13 @@ export default function HomeScreen() {
         {hasFlights && stats ? (
           <StatsDashboard
             stats={stats}
+            flights={flights}
             passengers={passengers}
             selectedPassengerId={selectedPassenger}
             onSelectPassenger={setSelectedPassenger}
+            years={years}
+            selectedYear={selectedYear}
+            onSelectYear={setSelectedYear}
             skipped={skipped}
           />
         ) : null}

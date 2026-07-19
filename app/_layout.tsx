@@ -12,7 +12,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: "#0b0f1a" },
         }}
       >
-        <Stack.Screen name="index" options={{ title: "Blackbox" }} />
+        <Stack.Screen name="index" options={{ title: "Nonrev Blackbox" }} />
       </Stack>
     </>
   );

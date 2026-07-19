@@ -1,24 +1,15 @@
 import { getAirport } from "./airports";
-import { haversineMiles } from "./distance";
+import { filterFlights } from "./filterFlights";
+import { flightMiles } from "./flightMiles";
+import { estimateMinutes } from "./flightTime";
 import { groupByPassenger } from "./passengers";
 import {
-  ALL_PASSENGERS,
   type Breakdown,
   type Flight,
   type LongestFlight,
   type PassengerSummary,
   type Stats,
 } from "./types";
-
-/** Miles for a single flight; 0 when either endpoint is unrecognized. */
-function flightMiles(flight: Flight): number {
-  const from = getAirport(flight.origin);
-  const to = getAirport(flight.destination);
-  if (!from || !to) {
-    return 0;
-  }
-  return haversineMiles(from.latitude, from.longitude, to.latitude, to.longitude);
-}
 
 /** Round to whole miles for display-friendly totals. */
 const roundMiles = (miles: number): number => Math.round(miles);
@@ -35,17 +26,19 @@ function toBreakdownByCount(counts: Map<string, number>): Breakdown[] {
  *
  * @param flights All parsed flights.
  * @param passengerId A passenger id, or {@link ALL_PASSENGERS} to combine all.
+ * @param year Restrict to a single year, or `null`/omitted for all years.
  */
-export function computeStats(flights: Flight[], passengerId: string): Stats {
+export function computeStats(flights: Flight[], passengerId: string, year: number | null = null): Stats {
   const perPassenger = buildPerPassengerSummary(flights);
 
-  const scoped = passengerId === ALL_PASSENGERS ? flights : flights.filter((f) => f.passenger.id === passengerId);
+  const scoped = filterFlights(flights, passengerId, year);
 
   const states = new Set<string>();
   const countries = new Set<string>();
   const cabinCounts = new Map<string, number>();
   const yearCounts = new Map<string, number>();
   let totalMiles = 0;
+  let totalAirTimeMinutes = 0;
   const unrecognized = new Set<string>();
   let longestFlight: LongestFlight | null = null;
 
@@ -60,6 +53,7 @@ export function computeStats(flights: Flight[], passengerId: string): Stats {
 
     const miles = flightMiles(flight);
     totalMiles += miles;
+    totalAirTimeMinutes += estimateMinutes(miles);
     if (miles > 0 && (!longestFlight || miles > longestFlight.miles)) {
       longestFlight = {
         origin: flight.origin,
@@ -72,6 +66,7 @@ export function computeStats(flights: Flight[], passengerId: string): Stats {
   return {
     totalFlights: scoped.length,
     totalMiles: roundMiles(totalMiles),
+    totalAirTimeMinutes: Math.round(totalAirTimeMinutes),
     statesVisited: Array.from(states).sort(),
     countriesVisited: Array.from(countries).sort(),
     flightsByCabin: toBreakdownByCount(cabinCounts),
@@ -113,6 +108,7 @@ function buildPerPassengerSummary(flights: Flight[]): PassengerSummary[] {
       passenger,
       flights: pFlights.length,
       miles: roundMiles(pFlights.reduce((sum, flight) => sum + flightMiles(flight), 0)),
+      airTimeMinutes: Math.round(pFlights.reduce((sum, flight) => sum + estimateMinutes(flightMiles(flight)), 0)),
     }))
     .sort((a, b) => b.flights - a.flights || b.miles - a.miles);
 }

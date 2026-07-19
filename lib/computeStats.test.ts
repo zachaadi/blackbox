@@ -21,6 +21,7 @@ describe("computeStats", () => {
     const stats = computeStats([], ALL_PASSENGERS);
     expect(stats.totalFlights).toBe(0);
     expect(stats.totalMiles).toBe(0);
+    expect(stats.totalAirTimeMinutes).toBe(0);
     expect(stats.statesVisited).toEqual([]);
     expect(stats.countriesVisited).toEqual([]);
     expect(stats.longestFlight).toBeNull();
@@ -106,6 +107,19 @@ describe("computeStats", () => {
     const alex = perPassenger.find((p) => p.passenger.name === "ALEX SMITH");
     expect(alex?.flights).toBe(2);
     expect(alex?.miles).toBeGreaterThan(0);
+    expect(alex?.airTimeMinutes).toBeGreaterThan(0);
+  });
+
+  it("estimates total air time from distance, summed across flights", () => {
+    const flights = parse([raw({ origin: "AUS", destination: "DFW" }), raw({ origin: "JFK", destination: "LHR" })]);
+    const stats = computeStats(flights, ALL_PASSENGERS);
+    expect(stats.totalAirTimeMinutes).toBeGreaterThan(0);
+  });
+
+  it("excludes unrecognized-airport flights from air time", () => {
+    const flights = parse([raw({ origin: "ZZZ", destination: "DFW" })]);
+    const stats = computeStats(flights, ALL_PASSENGERS);
+    expect(stats.totalAirTimeMinutes).toBe(0);
   });
 
   it("filters stats to a single passenger", () => {
@@ -118,5 +132,33 @@ describe("computeStats", () => {
     expect(stats.totalFlights).toBe(1);
     // per-passenger summary always reflects all passengers for comparison
     expect(stats.perPassenger).toHaveLength(2);
+  });
+
+  it("filters stats to a single year when a year is provided", () => {
+    const flights = parse([
+      raw({ flightDate: "01/02/2023", destination: "LAX" }),
+      raw({ flightDate: "01/02/2024" }),
+      raw({ flightDate: "05/02/2024" }),
+    ]);
+    const stats = computeStats(flights, ALL_PASSENGERS, 2024);
+    expect(stats.totalFlights).toBe(2);
+    expect(stats.flightsByYear).toEqual([{ label: "2024", count: 2 }]);
+  });
+
+  it("combines passenger and year filters", () => {
+    const flights = parse([
+      raw({ firstName: "ALEX", lastName: "SMITH", employeeNumber: "1", flightDate: "01/02/2024" }),
+      raw({ firstName: "ALEX", lastName: "SMITH", employeeNumber: "1", flightDate: "01/02/2025" }),
+      raw({ firstName: "SAM", lastName: "JONES", employeeNumber: "2", flightDate: "01/02/2024" }),
+    ]);
+    const alexId = flights[0].passenger.id;
+    const stats = computeStats(flights, alexId, 2024);
+    expect(stats.totalFlights).toBe(1);
+  });
+
+  it("treats an omitted or null year as all years", () => {
+    const flights = parse([raw({ flightDate: "01/02/2023" }), raw({ flightDate: "01/02/2024" })]);
+    expect(computeStats(flights, ALL_PASSENGERS).totalFlights).toBe(2);
+    expect(computeStats(flights, ALL_PASSENGERS, null).totalFlights).toBe(2);
   });
 });
