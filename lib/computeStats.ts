@@ -3,13 +3,7 @@ import { filterFlights } from "./filterFlights";
 import { flightMiles } from "./flightMiles";
 import { estimateMinutes } from "./flightTime";
 import { groupByPassenger } from "./passengers";
-import {
-  type Breakdown,
-  type Flight,
-  type LongestFlight,
-  type PassengerSummary,
-  type Stats,
-} from "./types";
+import { type Breakdown, type Flight, type LongestFlight, type PassengerSummary, type Stats } from "./types";
 
 /** Round to whole miles for display-friendly totals. */
 const roundMiles = (miles: number): number => Math.round(miles);

@@ -134,7 +134,10 @@ export function StatsDashboard({
             flightLog.map((flight, index) => {
               const miles = Math.round(flightMiles(flight));
               return (
-                <View key={`${flight.flightDate}-${flight.origin}-${flight.destination}-${index}`} style={styles.flightRow}>
+                <View
+                  key={`${flight.flightDate}-${flight.origin}-${flight.destination}-${index}`}
+                  style={styles.flightRow}
+                >
                   <Text style={styles.flightDate}>{flight.flightDate}</Text>
                   <Text style={styles.flightRoute}>
                     {flight.origin} → {flight.destination}

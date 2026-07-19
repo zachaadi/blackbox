@@ -42,14 +42,14 @@ This is a one-time/offline build step — the app itself never calls a network A
 
 ## Structure
 
-| Path                                     | Purpose                                        |
-| ----------------------------------------- | ---------------------------------------------- |
-| `lib/parseFlights.ts`                    | Validate & normalize raw JSON into `Flight[]`  |
-| `lib/airports.ts` + `data/airports.json` | Offline IATA airport lookup                    |
-| `lib/distance.ts`                        | Haversine great-circle miles                   |
-| `lib/flightTime.ts`                      | Estimated time-in-air from distance            |
-| `lib/passengers.ts`                      | Passenger identity + grouping                  |
-| `lib/computeStats.ts`                    | Core pure stats logic (fully unit-tested)      |
+| Path                                     | Purpose                                       |
+| ---------------------------------------- | --------------------------------------------- |
+| `lib/parseFlights.ts`                    | Validate & normalize raw JSON into `Flight[]` |
+| `lib/airports.ts` + `data/airports.json` | Offline IATA airport lookup                   |
+| `lib/distance.ts`                        | Haversine great-circle miles                  |
+| `lib/flightTime.ts`                      | Estimated time-in-air from distance           |
+| `lib/passengers.ts`                      | Passenger identity + grouping                 |
+| `lib/computeStats.ts`                    | Core pure stats logic (fully unit-tested)     |
 | `components/`                            | `ImportPanel`, `StatCard`, `StatsDashboard`   |
 | `app/index.tsx`                          | Screen wiring import → stats                  |
 
