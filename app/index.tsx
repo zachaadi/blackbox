@@ -5,40 +5,60 @@ import { ImportPanel } from "../components/ImportPanel";
 import { StatsDashboard } from "../components/StatsDashboard";
 import { computeStats } from "../lib/computeStats";
 import { parseFlights, ParseError } from "../lib/parseFlights";
+import { parseZedFlights, ZedParseError } from "../lib/parseZedFlights";
 import { groupByPassenger } from "../lib/passengers";
 import { ALL_PASSENGERS, type Flight, type Passenger } from "../lib/types";
 
 export default function HomeScreen() {
-  const [flights, setFlights] = useState<Flight[] | null>(null);
+  const [aaFlights, setAaFlights] = useState<Flight[]>([]);
+  const [zedFlights, setZedFlights] = useState<Flight[]>([]);
   const [skipped, setSkipped] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [aaError, setAaError] = useState<string | null>(null);
+  const [zedError, setZedError] = useState<string | null>(null);
   const [selectedPassenger, setSelectedPassenger] = useState(ALL_PASSENGERS);
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
 
-  const handleImport = useCallback((jsonText: string) => {
+  const handleImportAa = useCallback((jsonText: string) => {
     try {
       const result = parseFlights(jsonText);
-      setFlights(result.flights);
-      setSkipped(result.skipped);
+      setAaFlights((prev) => [...prev, ...result.flights]);
+      setSkipped((prev) => prev + result.skipped);
       setSelectedPassenger(ALL_PASSENGERS);
       setSelectedYear(null);
-      setError(result.flights.length === 0 ? "No flights found in the imported data." : null);
+      setAaError(result.flights.length === 0 ? "No flights found in the AA data." : null);
     } catch (err) {
-      setFlights(null);
-      setSkipped(0);
-      setError(err instanceof ParseError ? err.message : "Something went wrong reading the import.");
+      setAaError(err instanceof ParseError ? err.message : "Something went wrong reading the AA import.");
     }
   }, []);
 
-  const passengers: Passenger[] = useMemo(
-    () => (flights ? groupByPassenger(flights).map((g) => g.passenger) : []),
-    [flights],
-  );
+  const handleImportZed = useCallback((jsonText: string) => {
+    try {
+      const result = parseZedFlights(jsonText);
+      setZedFlights((prev) => [...prev, ...result.flights]);
+      setSkipped((prev) => prev + result.skipped);
+      setSelectedPassenger(ALL_PASSENGERS);
+      setSelectedYear(null);
+      setZedError(result.flights.length === 0 ? "No flights found in the myIDTravel data." : null);
+    } catch (err) {
+      setZedError(err instanceof ZedParseError ? err.message : "Something went wrong reading the myIDTravel import.");
+    }
+  }, []);
+
+  const handleClear = useCallback(() => {
+    setAaFlights([]);
+    setZedFlights([]);
+    setSkipped(0);
+    setAaError(null);
+    setZedError(null);
+    setSelectedPassenger(ALL_PASSENGERS);
+    setSelectedYear(null);
+  }, []);
+
+  const flights = useMemo(() => [...aaFlights, ...zedFlights], [aaFlights, zedFlights]);
+
+  const passengers: Passenger[] = useMemo(() => groupByPassenger(flights).map((g) => g.passenger), [flights]);
 
   const years = useMemo(() => {
-    if (!flights) {
-      return [];
-    }
     const set = new Set<number>();
     for (const f of flights) {
       if (f.year !== null) {
@@ -49,11 +69,11 @@ export default function HomeScreen() {
   }, [flights]);
 
   const stats = useMemo(
-    () => (flights ? computeStats(flights, selectedPassenger, selectedYear) : null),
+    () => (flights.length > 0 ? computeStats(flights, selectedPassenger, selectedYear) : null),
     [flights, selectedPassenger, selectedYear],
   );
 
-  const hasFlights = !!flights && flights.length > 0;
+  const hasFlights = flights.length > 0;
 
   return (
     <SafeAreaView style={styles.safe} edges={["bottom"]}>
@@ -62,7 +82,15 @@ export default function HomeScreen() {
           Import your nonrev flight data to see your travel stats. Nothing is stored — data lives only in this session.
         </Text>
 
-        <ImportPanel onImport={handleImport} error={error} />
+        <ImportPanel
+          onImportAa={handleImportAa}
+          onImportZed={handleImportZed}
+          aaError={aaError}
+          zedError={zedError}
+          aaCount={aaFlights.length}
+          zedCount={zedFlights.length}
+          onClear={handleClear}
+        />
 
         {hasFlights && stats ? (
           <StatsDashboard

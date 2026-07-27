@@ -128,10 +128,14 @@ export function TravelMap({ visited }: TravelMapProps) {
       <View style={[styles.mapWrap, { aspectRatio: WIDTH / height }]}>
         <Svg width="100%" height={undefined} viewBox={`0 0 ${WIDTH} ${height}`} style={styles.svg}>
           {regions.map((region) => {
-            const hoverProps =
+            const interactionProps =
               Platform.OS === "web"
-                ? { onMouseEnter: () => setActiveId(region.id), onMouseLeave: () => setActiveId(null) }
-                : {};
+                ? {
+                    onClick: () => setActiveId(region.id),
+                    onMouseEnter: () => setActiveId(region.id),
+                    onMouseLeave: () => setActiveId(null),
+                  }
+                : { onPress: () => setActiveId(region.id) };
             return (
               <Path
                 key={region.id}
@@ -139,8 +143,7 @@ export function TravelMap({ visited }: TravelMapProps) {
                 fill={regionFill(region.visited)}
                 stroke={STROKE}
                 strokeWidth={0.5}
-                onPress={() => setActiveId(region.id)}
-                {...hoverProps}
+                {...interactionProps}
               />
             );
           })}

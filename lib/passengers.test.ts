@@ -47,7 +47,25 @@ describe("derivePassenger", () => {
       employeeNumber: "222",
       relationshipCode: "DEP",
     });
-    expect(a.id).not.toBe(b.id);
+    // Identity is name-based so the same name merges across data sources,
+    // even when other identifying fields differ.
+    expect(a.id).toBe(b.id);
+  });
+
+  it("gives the same id across sources when only the name matches", () => {
+    const aa = derivePassenger({
+      firstName: "ZACHARIA",
+      lastName: "SHOAIB",
+      employeeNumber: "00895252",
+      relationshipCode: "EMP",
+    });
+    const zed = derivePassenger({
+      firstName: "ZACHARIA",
+      lastName: "SHOAIB",
+      employeeNumber: "",
+      relationshipCode: "",
+    });
+    expect(aa.id).toBe(zed.id);
   });
 
   it('falls back to "Unknown" when name is missing', () => {

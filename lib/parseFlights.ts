@@ -1,3 +1,4 @@
+import { normalizeCabin } from "./cabins";
 import { derivePassenger } from "./passengers";
 import type { Flight, ParseResult } from "./types";
 
@@ -39,7 +40,7 @@ function toFlight(raw: Record<string, unknown>): Flight | null {
     destination,
     flightDate,
     year: parseYear(flightDate),
-    cabin: asString(raw.cabin).toUpperCase() || "UNKNOWN",
+    cabin: normalizeCabin(asString(raw.cabin)),
     passenger: derivePassenger({
       firstName: asString(raw.firstName),
       lastName: asString(raw.lastName),
