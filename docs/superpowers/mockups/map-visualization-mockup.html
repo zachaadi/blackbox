@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blackbox — Map Visualization Mockup</title>
+
+  <!-- D3 + TopoJSON drive real SVG choropleths (mirrors the approach the app would use) -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #21262d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --region-empty: #2b323c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 32px 20px 80px;
+    }
+    header { max-width: 1100px; margin: 0 auto 8px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 14px; margin: 0 0 28px; }
+    .grid { max-width: 1100px; margin: 0 auto; display: grid; gap: 28px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 18px 14px;
+    }
+    .card h2 { font-size: 16px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 11px; font-weight: 600; color: #9aa4b2;
+      border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px;
+    }
+    .desc { color: var(--muted); font-size: 13px; margin: 4px 0 14px; }
+    .map { width: 100%; }
+    .map svg { width: 100%; height: auto; display: block; }
+    .region { stroke: #0d1117; stroke-width: 0.4; }
+    .legend { display: flex; gap: 18px; flex-wrap: wrap; padding: 12px 2px 2px; color: var(--muted); font-size: 12px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid rgba(255,255,255,0.12); }
+    .stat-row { display: flex; gap: 24px; flex-wrap: wrap; padding: 4px 2px 14px; }
+    .stat { display: flex; flex-direction: column; }
+    .stat b { font-size: 20px; }
+    .stat small { color: var(--muted); font-size: 12px; }
+    .note { max-width: 1100px; margin: 30px auto 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .note code { background: #1f2630; padding: 1px 6px; border-radius: 5px; color: #cbd5e1; }
+    .loading { color: var(--muted); font-size: 13px; padding: 40px 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Blackbox — Map Visualization Mockup</h1>
+    <p class="sub">
+      Sample data only. Three style options for highlighting places you've been. React to what feels right —
+      color treatment, world vs. US detail, and how the two combine. (Needs internet to load map shapes.)
+    </p>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Option A — World choropleth <span class="badge">countries</span></h2>
+      <p class="desc">Solid accent fill for every visited country. Simple, high-contrast, reads instantly.</p>
+      <div class="stat-row">
+        <div class="stat"><b>14</b><small>countries visited</small></div>
+      </div>
+      <div id="mapA" class="map"><div class="loading">Loading world map…</div></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#3b82f6"></i> Visited</span>
+        <span><i class="swatch" style="background:#2b323c"></i> Not visited</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Option B — US states choropleth <span class="badge">states</span></h2>
+      <p class="desc">A dedicated US view so domestic travel gets real detail. Intensity scales with flight count.</p>
+      <div class="stat-row">
+        <div class="stat"><b>27</b><small>states visited</small></div>
+        <div class="stat"><b>Texas</b><small>most-flown</small></div>
+      </div>
+      <div id="mapB" class="map"><div class="loading">Loading US map…</div></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#14532d"></i> Fewer flights</span>
+        <span><i class="swatch" style="background:#22c55e"></i> More flights</span>
+        <span><i class="swatch" style="background:#2b323c"></i> Not visited</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Option C — World, graduated by visits <span class="badge">countries + intensity</span></h2>
+      <p class="desc">Same world map as A, but fill darkness scales with how many times you've flown there.</p>
+      <div id="mapC" class="map"><div class="loading">Loading world map…</div></div>
+      <div class="legend">
+        <span><i class="swatch" style="background:#1e3a8a"></i> 1 flight</span>
+        <span><i class="swatch" style="background:#3b82f6"></i> a few</span>
+        <span><i class="swatch" style="background:#93c5fd"></i> many</span>
+        <span><i class="swatch" style="background:#2b323c"></i> Not visited</span>
+      </div>
+    </section>
+  </div>
+
+  <p class="note">
+    <strong>Notes for the real app:</strong> This mockup uses D3 + TopoJSON. In the Expo app the same look is
+    achievable cross-platform with an SVG choropleth (<code>react-native-svg</code>) driven by the
+    <code>statesVisited</code> / <code>countriesVisited</code> data the app already computes. US states come from
+    the <code>US-XX</code> region codes; countries from the country name. A toggle could switch World ↔ US.
+  </p>
+
+  <script>
+    const EMPTY = "#2b323c";
+
+    // ISO numeric country codes (match world-atlas feature ids)
+    const visitedCountryIds = new Set([840,124,484,826,250,276,724,380,392,36,76,784,356,528]);
+    const countryVisits = {
+      840:42,124:8,484:12,826:6,250:3,276:5,724:2,380:4,392:7,36:1,76:2,784:3,356:1,528:9,
+    };
+
+    // US state visit counts keyed by state name (match us-atlas properties.name)
+    const stateVisits = {
+      "Texas":40,"California":18,"New York":14,"Florida":12,"Illinois":10,"Colorado":9,
+      "Washington":8,"Georgia":8,"Arizona":6,"Nevada":6,"Massachusetts":5,"North Carolina":5,
+      "Pennsylvania":4,"Ohio":4,"Michigan":3,"Minnesota":3,"Oregon":3,"Tennessee":3,
+      "Missouri":2,"Virginia":2,"Utah":2,"Wisconsin":2,"Louisiana":2,"District of Columbia":2,
+      "Maryland":1,"New Mexico":1,"Hawaii":1,
+    };
+
+    function renderMap(elId, { features, projection, width, height, fillFn }) {
+      const el = document.getElementById(elId);
+      el.innerHTML = "";
+      const path = d3.geoPath(projection);
+      const svg = d3.select(el).append("svg").attr("viewBox", `0 0 ${width} ${height}`);
+      svg.append("g").selectAll("path")
+        .data(features).join("path")
+        .attr("d", path)
+        .attr("class", "region")
+        .attr("fill", fillFn);
+    }
+
+    Promise.all([
+      d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"),
+      d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json"),
+    ]).then(([worldTopo, usTopo]) => {
+      const W = 960, H = 500;
+
+      // World features
+      const countries = topojson.feature(worldTopo, worldTopo.objects.countries).features;
+      const worldProj = d3.geoNaturalEarth1().fitSize([W, H], { type: "Sphere" });
+
+      // Option A — flat blue
+      renderMap("mapA", {
+        features: countries, projection: worldProj, width: W, height: H,
+        fillFn: d => visitedCountryIds.has(+d.id) ? "#3b82f6" : EMPTY,
+      });
+
+      // Option C — graduated blue
+      const maxC = Math.max(...Object.values(countryVisits));
+      const blueScale = d3.scaleSequential(d3.interpolate("#1e3a8a", "#93c5fd")).domain([1, maxC]);
+      renderMap("mapC", {
+        features: countries, projection: worldProj, width: W, height: H,
+        fillFn: d => countryVisits[+d.id] ? blueScale(countryVisits[+d.id]) : EMPTY,
+      });
+
+      // US states
+      const states = topojson.feature(usTopo, usTopo.objects.states).features;
+      const usProj = d3.geoAlbersUsa().fitSize([W, H * 0.62], { type: "FeatureCollection", features: states });
+      const maxS = Math.max(...Object.values(stateVisits));
+      const greenScale = d3.scaleSequential(d3.interpolate("#14532d", "#22c55e")).domain([1, maxS]);
+      renderMap("mapB", {
+        features: states, projection: usProj, width: W, height: H * 0.62,
+        fillFn: d => stateVisits[d.properties.name] ? greenScale(stateVisits[d.properties.name]) : EMPTY,
+      });
+    }).catch(err => {
+      document.querySelectorAll(".loading").forEach(n => n.textContent = "Failed to load map data: " + err.message);
+    });
+  </script>
+</body>
+</html>
