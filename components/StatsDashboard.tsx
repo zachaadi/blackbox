@@ -1,9 +1,12 @@
+import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { StatCard } from "./StatCard";
+import { TravelMap } from "./TravelMap";
 import { filterFlights } from "../lib/filterFlights";
 import { flightMiles } from "../lib/flightMiles";
 import { formatDuration } from "../lib/flightTime";
 import { sortFlightsByDateDesc } from "../lib/sortFlights";
+import { computeVisitedRegions } from "../lib/visitedRegions";
 import { ALL_PASSENGERS, type Breakdown, type Flight, type Passenger, type Stats } from "../lib/types";
 
 interface PassengerOption {
@@ -56,6 +59,11 @@ export function StatsDashboard({
       ? []
       : sortFlightsByDateDesc(filterFlights(flights, selectedPassengerId, selectedYear));
 
+  const visitedRegions = useMemo(
+    () => computeVisitedRegions(filterFlights(flights, selectedPassengerId, selectedYear)),
+    [flights, selectedPassengerId, selectedYear],
+  );
+
   return (
     <View style={styles.container}>
       {options.length > 1 ? (
@@ -102,6 +110,8 @@ export function StatsDashboard({
           </ScrollView>
         </View>
       ) : null}
+
+      <TravelMap visited={visitedRegions} />
 
       <View style={styles.cards}>
         <StatCard label="Total flights" value={String(stats.totalFlights)} />
