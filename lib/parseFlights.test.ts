@@ -20,7 +20,7 @@ describe("parseFlights", () => {
     expect(flights[0]).toMatchObject({
       origin: "AUS",
       destination: "DFW",
-      cabin: "COACH",
+      cabin: "Economy",
       year: 2024,
     });
     expect(flights[0].passenger.name).toBe("ZACHARIA SHOAIB");
@@ -31,11 +31,11 @@ describe("parseFlights", () => {
     expect(flights).toHaveLength(1);
   });
 
-  it("uppercases and trims airport codes and cabin", () => {
+  it("uppercases and trims airport codes and normalizes cabin", () => {
     const { flights } = parseFlights([record({ origin: " aus ", destination: "dfw", cabin: " first " })]);
     expect(flights[0].origin).toBe("AUS");
     expect(flights[0].destination).toBe("DFW");
-    expect(flights[0].cabin).toBe("FIRST");
+    expect(flights[0].cabin).toBe("First");
   });
 
   it("parses the year from MM/DD/YYYY", () => {

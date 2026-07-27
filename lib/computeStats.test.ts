@@ -62,8 +62,8 @@ describe("computeStats", () => {
     const flights = parse([raw({ cabin: "COACH" }), raw({ cabin: "COACH" }), raw({ cabin: "FIRST" })]);
     const { flightsByCabin } = computeStats(flights, ALL_PASSENGERS);
     expect(flightsByCabin).toEqual([
-      { label: "COACH", count: 2 },
-      { label: "FIRST", count: 1 },
+      { label: "Economy", count: 2 },
+      { label: "First", count: 1 },
     ]);
   });
 

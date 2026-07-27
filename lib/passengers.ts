@@ -19,8 +19,9 @@ const clean = (value: string | null | undefined): string => (value ?? "").trim()
 /**
  * Derive a stable {@link Passenger} identity from raw record fields.
  *
- * Identity is keyed on name plus `employeeNumber`/`relationshipCode` so that
- * distinct people sharing a name remain separate.
+ * Identity is keyed on the normalized full name alone so that the same person
+ * merges across data sources (AA carries an employee number; myIDTravel/ZED
+ * only has names). Distinct people sharing a name are treated as one passenger.
  */
 export function derivePassenger(raw: RawPassengerFields): Passenger {
   const firstName = clean(raw.firstName).toUpperCase();
@@ -30,7 +31,7 @@ export function derivePassenger(raw: RawPassengerFields): Passenger {
 
   const fullName = [firstName, lastName].filter(Boolean).join(" ");
   const name = fullName || "Unknown";
-  const id = [name, employeeNumber, relationshipCode].join("|");
+  const id = name;
 
   return { id, name, firstName, lastName, employeeNumber, relationshipCode };
 }
